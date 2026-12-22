@@ -47,6 +47,19 @@ Cooked Chicken changes on top:
   `launcher/apps/larp-launcher/src/updater.rs`, checked in
   `gui.rs::start_update_check`): stock LarpMoreBetter releases must not
   overwrite the merged engine.
+- **Window caption**: the game window's title bar reads
+  `Americas | Cooked Chicken <fps> fps ...` instead of `Americas | larp ...`
+  (`crates/larp-gpu/src/host.rs`).
+- **Cull-area far corners in double precision** (ported from PengVIn 0.3.1,
+  GPL-3.0-or-later; `apps/larp/src/run/cull_area.rs`, wired in
+  `apps/larp/src/run.rs` next to the letterbox hook): the cull view build's
+  eight calls to the viewport-corner function (`title+0x55CA220`) go through
+  a shim that lets the title's function run and then recomputes the depth-1
+  corner in f64 from the same camera / projection / viewport matrices. The
+  title's f32 inverse is ill-conditioned (far plane ~10,000 units, near plane
+  0.05), so the far corners swing by hundreds of units with a still camera and
+  nearby objects at the detail-area edge (flowers beside the player) drop out
+  for single frames. `LARP_CULL_AREA_FIX=0` turns it off.
 - Build fix: `crates/larp-hle/build.rs` strips the `\\?\` verbatim prefix from
   the canonicalized opus root so clang-cl resolves quoted includes
   (`x86/x86cpu.h`) on Windows.

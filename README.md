@@ -34,6 +34,14 @@ is LarpMoreBetter's work; see `CREDITS.md` for the full build lineage.
   replace this engine (`UPSTREAM_UPDATES = false` in the launcher).
 - **Windows build fix** for clang-cl include resolution in
   `crates/larp-hle/build.rs` (strips the `\\?\` prefix from the opus root).
+- **Cooked Chicken caption** on the game window: `Americas | Cooked Chicken <fps> fps ...`.
+
+### Added from PengVIn 0.3.1 (GPL-3.0-or-later)
+
+- **Cull-area far corners in double precision** (`apps/larp/src/run/cull_area.rs`):
+  nearby objects at the detail-area edge (flowers beside the player) no longer
+  drop out for single frames while the camera is still. `LARP_CULL_AREA_FIX=0`
+  turns it off.
 
 ### Deliberately not included
 
@@ -83,7 +91,7 @@ upstream history.
 
 ## License
 
-GPL-3.0-or-later. Copyright and attribution for the LarpMoreBetter, Vodka and
-larp-frontier lineage remain with their authors; see `LICENSE`, `CREDITS.md`
-and `bin/legal/`. Cooked Chicken is not affiliated with or endorsed by any of
-those projects.
+GPL-3.0-or-later. Copyright and attribution for the LarpMoreBetter, Vodka,
+PengVIn and larp-frontier lineage remain with their authors; see `LICENSE`,
+`CREDITS.md` and `bin/legal/`. Cooked Chicken is not affiliated with or
+endorsed by any of those projects.

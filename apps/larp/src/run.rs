@@ -5,6 +5,7 @@ use anyhow::{Context, Result};
 use crate::{Console, Unimplemented};
 
 mod tree_quality;
+mod cull_area;
 
 #[cfg(windows)]
 #[link(name = "kernel32")]
@@ -536,6 +537,7 @@ pub fn run(
     crate::hooks::dyn_compaction(&hash, image.base());
     crate::hooks::tlas_audit(&hash, image.base());
     crate::letterbox::install(&hash, image.base(), image.info().size_of_image as usize);
+    unsafe { cull_area::install(&hash, image.base(), image.info().size_of_image as usize) };
     crate::hooks::aim_vignette(&hash, image.base());
     crate::hooks::rain_height_range(&hash, image.base());
     crate::spawn_spot::install(&hash, image.base(), &deferred_mods);
