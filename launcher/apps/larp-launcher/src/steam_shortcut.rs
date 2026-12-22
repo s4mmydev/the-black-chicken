@@ -1,7 +1,7 @@
 use super::*;
 use art::SLOTS;
 const MAX: u64 = 16 << 20;
-const NAME: &str = "Cooked Chicken";
+const NAME: &str = "The Black Chicken";
 #[derive(Clone, Debug, PartialEq)]
 enum Data {
     Object(Vec<Node>),

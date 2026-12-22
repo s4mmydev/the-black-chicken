@@ -22159,8 +22159,8 @@ impl Meter {
             self.caption = Some(buffer);
         }
         let Some(caption) = &self.caption else { return };
-        // Cooked Chicken build: the game window caption carries our port name.
-        let text = format!(" | Cooked Chicken {fps:.0} fps {ms:.1} ms/frame {draws:.0} draws/frame");
+        // The Black Chicken build: the game window caption carries our port name and fps readout.
+        let text = format!(" | The Black Chicken - {fps:.0} FPS ({ms:.1} ms/frame, {draws:.0} draws/frame)");
         let mut text: Vec<u16> = caption.iter().copied().chain(text.encode_utf16()).collect();
         text.push(0);
         // Setting the text waits for the window's thread (a title thread,

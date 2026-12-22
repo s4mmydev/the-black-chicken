@@ -1,52 +1,43 @@
-# Cooked Chicken
+# The Black Chicken
 
-A Windows x64 compatibility port for GTA VI (Xbox Series build) that tries to
-sit between two community runtimes: the picture quality of LarpMoreBetter and
-the population/traffic tricks that let Vodka run on weaker GPUs. It is a small
-personal fork, not a rewrite: one engine exe, one launcher, one `lmb.toml`.
+A Windows x64 compatibility port for GTA VI (Xbox Series build). One engine exe,
+one launcher, one `lmb.toml` - a small personal build, not a rewrite.
 
 > No game files, keys or copyrighted title assets are hosted here. You need
 > your own legally owned copy of the title directory.
 
 ## What it is
 
-Cooked Chicken is built on **LarpMoreBetter 0.8.1** (engine `ec5b73a`,
-launcher `dae869d`, GPL-3.0-or-later) and pulls a few pieces from
-**Vodka 0.8.1** (GPL-3.0-or-later). Everything else about how the engine works
-is LarpMoreBetter's work; see `CREDITS.md` for the full build lineage.
+The Black Chicken ships a single engine (`bin\larp.exe`) and launcher
+(`larp-launcher.exe`) with live population, draw-distance and crowd controls,
+a cull-area fix, its own branding and its own fps readout in the game window
+caption. It is built on GPL-3.0-or-later community work; the full lineage and
+every author's notice are in `CREDITS.md`, `THE_BLACK_CHICKEN.md`,
+`LICENSE` and `bin/legal/`.
 
-### Added from Vodka 0.8.1
+### Features
 
-- **Population hooks** (`crates/larp-hle/src/population.rs`, wired in
-  `crates/larp-game/src/hooks.rs` and `apps/larp/src/run.rs`).
-- **Draw Distance Scale, Crowd Density, Traffic Density** as live settings
-  (`draw_scale`, `crowd_density`, `traffic_density`; env `LARP_DRAW_SCALE`,
-  `LARP_CROWD_DENSITY`, `LARP_TRAFFIC_DENSITY`), shown in the F10 menu under
-  Graphics and in `lmb.toml` under `[graphics]`.
-
-### Local changes
-
-- **Cooked Chicken branding** in the launcher (window title, header, setup
-  banner, shortcuts, icon, version info) and in the F10 header. File names,
-  `lmb.toml`, saves and cache stay in the LMB layout so existing installs keep
-  working.
-- **Upstream auto-update disabled** so stock LarpMoreBetter releases cannot
-  replace this engine (`UPSTREAM_UPDATES = false` in the launcher).
-- **Windows build fix** for clang-cl include resolution in
-  `crates/larp-hle/build.rs` (strips the `\\?\` prefix from the opus root).
-- **Cooked Chicken caption** on the game window: `Americas | Cooked Chicken <fps> fps ...`.
-
-### Added from PengVIn 0.3.1 (GPL-3.0-or-later)
-
-- **Cull-area far corners in double precision** (`apps/larp/src/run/cull_area.rs`):
+- **Population hooks** and live **Draw Distance Scale / Crowd Density /
+  Traffic Density** settings (`draw_scale`, `crowd_density`, `traffic_density`;
+  env `LARP_DRAW_SCALE`, `LARP_CROWD_DENSITY`, `LARP_TRAFFIC_DENSITY`), shown
+  in the F10 menu under Graphics and in `lmb.toml` under `[graphics]`.
+- **Cull-area far corners in double precision**:
   nearby objects at the detail-area edge (flowers beside the player) no longer
   drop out for single frames while the camera is still. `LARP_CULL_AREA_FIX=0`
   turns it off.
+- **The Black Chicken branding** in the launcher (window title, header, setup
+  banner, shortcuts, icon, version info) and in the F10 header. File names,
+  `lmb.toml`, saves and cache keep their original layout so existing installs
+  keep working.
+- **FPS readout in the game window title**: `Americas | The Black Chicken - <fps> FPS (<ms> ms/frame, <draws> draws/frame)`.
+- **Upstream auto-update disabled** (`UPSTREAM_UPDATES = false` in the
+  launcher) so nothing can replace this engine behind your back.
+- **Windows build fix** for clang-cl include resolution in
+  `crates/larp-hle/build.rs` (strips the `\\?\` prefix from the opus root).
 
 ### Deliberately not included
 
-- Vodka's DLSS INT8 runtime package.
-- Bundled shader-replace DXIL files (none; same as LarpMoreBetter 0.8.1).
+- Bundled shader-replace DXIL files (none).
 - The external MFG Unlocker DLL. Put your own `MFGUnlocker.dll` /
   `winmm.dll` in `bin\mfg\` and set `mfg_unlocker` in `lmb.toml` if you want
   multi-frame generation on RTX 20/30 cards.
@@ -86,12 +77,11 @@ cd launcher
 cargo build --release -p larp-launcher
 ```
 
-See `COOKED_CHICKEN.md` for what each change touches and `CREDITS.md` for the
-upstream history.
+See `THE_BLACK_CHICKEN.md` for what each change touches and `CREDITS.md` for
+the upstream history.
 
 ## License
 
-GPL-3.0-or-later. Copyright and attribution for the LarpMoreBetter, Vodka,
-PengVIn and larp-frontier lineage remain with their authors; see `LICENSE`,
-`CREDITS.md` and `bin/legal/`. Cooked Chicken is not affiliated with or
-endorsed by any of those projects.
+GPL-3.0-or-later. Copyright and attribution for all upstream work remain with
+their authors; see `LICENSE`, `CREDITS.md` and `bin/legal/`. The Black Chicken
+is not affiliated with or endorsed by any upstream project.

@@ -10,7 +10,7 @@ use windows::{
     core::{HSTRING, Interface},
 };
 
-const NAME: &str = "Cooked Chicken.lnk";
+const NAME: &str = "The Black Chicken (game).lnk";
 
 pub(super) fn folder() -> Result<PathBuf> {
     unsafe {

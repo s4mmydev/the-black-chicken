@@ -1,9 +1,10 @@
-# Cooked Chicken
+# The Black Chicken
 
-Cooked Chicken is a personal, local port ("our own port") of the LarpMoreBetter
-runtime. It keeps the graphics of LarpMoreBetter 0.8.1 and folds in Vodka 0.8.1's
-population/traffic/draw-distance controls so a low-VRAM RTX 30-series laptop can
-hold Vodka-like frame rates with much better picture quality.
+The Black Chicken is a personal, local port ("our own port") of the
+LarpMoreBetter runtime. It keeps the graphics of LarpMoreBetter 0.8.1 and folds
+in Vodka 0.8.1's population/traffic/draw-distance controls so a low-VRAM RTX
+30-series laptop can hold Vodka-like frame rates with much better picture
+quality.
 
 Not affiliated with, endorsed by, or supported by the LarpMoreBetter or Vodka
 authors. All upstream copyright notices, `LICENSE` (GPL-3.0-or-later) and
@@ -36,19 +37,18 @@ Deliberately **not** carried over:
 - External MFG Unlocker DLLs: use your own copy (for example
   `bin\mfg\MFGUnlocker.dll`) through `mfg_unlocker` / `LARP_MFG_UNLOCKER`.
 
-Cooked Chicken changes on top:
+The Black Chicken changes on top:
 
 - **Branding**: launcher window title, header badge/title, setup banner, desktop
-  shortcut and Steam shortcut name, launcher icon and version resource, and the
-  F10 header now read "Cooked Chicken". Internal crate/file names (`larp.exe`,
-  `larp-launcher.exe`, `lmb.toml`, `LMB Native` engine labels) are unchanged so
-  saves, caches and existing installs keep working.
+  shortcut (`The Black Chicken (game).lnk`) and Steam shortcut name, launcher
+  icon and version resource, and the F10 header now read "The Black Chicken".
+  Internal crate/file names (`larp.exe`, `larp-launcher.exe`, `lmb.toml`) are
+  unchanged so saves, caches and existing installs keep working.
 - **Upstream updates disabled** (`updater::UPSTREAM_UPDATES = false` in
   `launcher/apps/larp-launcher/src/updater.rs`, checked in
-  `gui.rs::start_update_check`): stock LarpMoreBetter releases must not
-  overwrite the merged engine.
-- **Window caption**: the game window's title bar reads
-  `Americas | Cooked Chicken <fps> fps ...` instead of `Americas | larp ...`
+  `gui.rs::start_update_check`): nothing may overwrite the merged engine.
+- **Window caption / fps readout**: the game window's title bar reads
+  `Americas | The Black Chicken - <fps> FPS (<ms> ms/frame, <draws> draws/frame)`
   (`crates/larp-gpu/src/host.rs`).
 - **Cull-area far corners in double precision** (ported from PengVIn 0.3.1,
   GPL-3.0-or-later; `apps/larp/src/run/cull_area.rs`, wired in
