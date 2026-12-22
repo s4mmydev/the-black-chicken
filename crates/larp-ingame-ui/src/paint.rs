@@ -23,8 +23,14 @@ use crate::truth::{Status, Truth};
 pub const ROW_H: f32 = 64.0;
 pub const ACH_ROW_H: f32 = 64.0;
 pub const ROWS_TOP: f32 = 192.0;
-pub const HUD_MARGIN: f32 = 4.0;
-pub const HUD_COMPACT_H: f32 = 25.0;
+pub const HUD_MARGIN: f32 = 6.0;
+pub const HUD_COMPACT_H: f32 = 56.0;
+/// Label of our own FPS card (top-right pair).
+const HUD_BRAND: &str = "THE BLACK CHICKEN";
+const HUD_STRIPE_W: f32 = 4.0;
+const HUD_PAD_L: f32 = 16.0;
+const HUD_PAD_R: f32 = 14.0;
+const HUD_HEAD_GAP: f32 = 20.0;
 const CLASSIC_HUD_MARGIN: f32 = 28.0;
 const CLASSIC_HUD_COMPACT_H: f32 = 44.0;
 const CLASSIC_HUD_EXPANDED_W: f32 = 420.0;
@@ -34,9 +40,9 @@ const CLASSIC_SPEC_GAP: f32 = 6.0;
 const SPARK_MS_RANGE: f32 = 25.0;
 const VRAM_AMBER: f32 = 0.85;
 const VRAM_CORAL: f32 = 0.93;
-const HUD_DETAIL_ROW_H: f32 = 19.0;
-const HUD_RADIUS: f32 = 3.0;
-const HUD_PLATE: Rgba = Rgba::hex(0x101318).with_alpha(252);
+const HUD_DETAIL_ROW_H: f32 = 20.0;
+const HUD_RADIUS: f32 = 14.0;
+const HUD_PLATE: Rgba = Rgba::hex(0x0E0B16).with_alpha(252);
 pub const MENU_KEYS: &str = "F10";
 pub const MENU_KEYS_WITH_CHORD: &str = "F10 / Start+Select";
 const PAD: f32 = 40.0;
@@ -1157,22 +1163,65 @@ fn hud_specs_line(status: &PerfStatus) -> Option<&str> {
     (!specs.is_empty()).then_some(specs)
 }
 
+/// The Black Chicken FPS card: a big health-coloured number over a brand
+/// column (our name + frame time), with a sunset stripe down the left edge.
+struct HudHead {
+    fps: Line<32>,
+    fg: Line<24>,
+    ms: Line<24>,
+}
+
+fn hud_head(v: &View) -> HudHead {
+    let fps = if let Some((base, out)) = base_and_output_fps(&v.stats, &v.status) {
+        Line::format(format_args!("{base:.0}->{out:.0}"))
+    } else if v.stats.samples == 0 {
+        Line::format(format_args!("--"))
+    } else {
+        Line::format(format_args!("{:.0}", v.stats.fps))
+    };
+    let fg = match v.status.fg {
+        FgHealth::Off => Line::new(),
+        FgHealth::Active => Line::format(format_args!("{}x FG", v.status.fg_factor.max(1))),
+        FgHealth::Paused | FgHealth::Fallback => Line::format(format_args!("FG PAUSED")),
+    };
+    let ms = if v.stats.samples == 0 {
+        Line::format(format_args!("-- ms"))
+    } else {
+        Line::format(format_args!("{:.1} ms", v.stats.frame_ms))
+    };
+    HudHead { fps, fg, ms }
+}
+
+fn hud_min_width(p: &mut Painter, head: &HudHead) -> (f32, f32) {
+    let mut left = p.measure(head.fps.as_str(), ty::TITLE_L, true)
+        + 6.0
+        + p.measure("FPS", ty::OVERLINE, false);
+    if !head.fg.as_str().is_empty() {
+        left += 10.0 + p.measure(head.fg.as_str(), ty::OVERLINE, false);
+    }
+    let right = p
+        .measure(HUD_BRAND, ty::OVERLINE, false)
+        .max(p.measure(head.ms.as_str(), ty::CAPTION, true));
+    (left, right)
+}
+
 fn hud_layout(
     p: &mut Painter,
     v: &View,
-    rate: &str,
+    head_w: (f32, f32),
     specs: Option<&str>,
     details: &[Line<128>],
 ) -> Rect {
-    let mut base = p.measure(rate, ty::CAPTION, true);
-    if let Some(specs) = specs {
-        base = base.max(p.measure(specs, ty::CAPTION, true));
-    }
-    let detail = details.iter().fold(base, |width, line| {
-        width.max(p.measure(line.as_str(), ty::CAPTION, true))
+    let (left, right) = head_w;
+    let base = HUD_PAD_L + left + HUD_HEAD_GAP + right + HUD_PAD_R;
+    let mut detail = details.iter().fold(base, |width, line| {
+        width.max(HUD_PAD_L + p.measure(line.as_str(), ty::CAPTION, true) + HUD_PAD_R)
     });
+    if let Some(specs) = specs {
+        detail = detail.max(HUD_PAD_L + p.measure(specs, ty::CAPTION, true) + HUD_PAD_R);
+    }
     let morph = v.hud_morph.clamp(0.0, 1.0);
-    let w = (lerp(base, detail, morph) + 20.0).min(p.full_w() - 2.0 * HUD_MARGIN);
+    let w = lerp(base, detail, morph).min(p.full_w() - 2.0 * HUD_MARGIN);
     let compact_h = HUD_COMPACT_H + if specs.is_some() { HUD_DETAIL_ROW_H } else { 0.0 };
     let h = compact_h + details.len() as f32 * HUD_DETAIL_ROW_H * morph;
     let sheet_w = v.sheet_visible_w(p.full_w());
@@ -1661,10 +1710,11 @@ fn hud_footprint(p: &mut Painter, v: &View) -> Option<Rect> {
     if is_classic_hud(v) {
         return Some(classic_hud_footprint(p, v));
     }
-    let rate = rate_line_with_status(&v.stats, &v.status);
+    let head = hud_head(v);
+    let head_w = hud_min_width(p, &head);
     let specs = hud_specs_line(&v.status);
     let (details, len) = hud_details(v);
-    Some(hud_layout(p, v, rate.as_str(), specs, &details[..len]))
+    Some(hud_layout(p, v, head_w, specs, &details[..len]))
 }
 
 fn hud(p: &mut Painter, v: &View) {
@@ -1672,32 +1722,61 @@ fn hud(p: &mut Painter, v: &View) {
         classic_hud(p, v);
         return;
     }
-    let rate = rate_line_with_status(&v.stats, &v.status);
+    let head = hud_head(v);
+    let head_w = hud_min_width(p, &head);
     let specs = hud_specs_line(&v.status);
     let (details, len) = hud_details(v);
     let details = &details[..len];
-    let r = hud_layout(p, v, rate.as_str(), specs, details);
+    let r = hud_layout(p, v, head_w, specs, details);
     p.set_opacity(v.hud_vis);
-    p.glass(r, HUD_PLATE, [HUD_RADIUS; 4], 0.0);
-    p.border(r, vd::BORDER_CONTROL, 1.0, HUD_RADIUS, None);
+    p.glass(r, HUD_PLATE, [HUD_RADIUS; 4], vd::SHEEN_MAX);
+    p.border(r, faded(vd::BORDER_STRONG, 0.85), 1.0, HUD_RADIUS, None);
     p.push_clip(r);
-    let baseline = r.y + 17.0;
-    p.text(rate.as_str(), r.x + 10.0, baseline, ty::CAPTION, WHITE, true);
-    let mut row = 1usize;
-    if let Some(specs) = specs {
-        let y = baseline + HUD_DETAIL_ROW_H * row as f32;
-        if y <= r.bottom() - 3.0 {
-            p.text(specs, r.x + 10.0, y, ty::CAPTION, vd::TEXT_PRIMARY, true);
-        }
-        row += 1;
+    // Sunset stripe down the left edge.
+    let stripe = Rect::new(r.x + 1.0, r.y + 11.0, HUD_STRIPE_W, (r.h - 22.0).max(4.0));
+    p.gradient(stripe, vd::SUNSET_STOPS, 0.0, HUD_STRIPE_W * 0.5);
+    // Big health-coloured rate, then the FPS unit and the frame-gen tag.
+    let baseline = r.y + 36.0;
+    let x0 = r.x + HUD_PAD_L;
+    let fx = p.text(
+        head.fps.as_str(),
+        x0,
+        baseline,
+        ty::TITLE_L,
+        health_color(v.stats.fps),
+        true,
+    );
+    let lx = x0 + fx + 6.0;
+    let lx = lx + p.text("FPS", lx, baseline, ty::OVERLINE, vd::TEXT_SECONDARY, false);
+    if !head.fg.as_str().is_empty() {
+        let color = if v.status.fg == FgHealth::Active {
+            vd::ACCENT_CYAN
+        } else {
+            vd::STATUS_WARNING
+        };
+        p.text(head.fg.as_str(), lx + 10.0, baseline, ty::OVERLINE, color, false);
     }
-    for line in details {
-        let y = baseline + HUD_DETAIL_ROW_H * row as f32;
-        if y > r.bottom() - 3.0 {
-            break;
+    // Brand column on the right: our name and the frame time.
+    let rx = r.right() - HUD_PAD_R;
+    p.text_right(HUD_BRAND, rx, r.y + 21.0, ty::OVERLINE, vd::ACCENT_CYAN, false);
+    p.text_right(head.ms.as_str(), rx, r.y + 41.0, ty::CAPTION, vd::TEXT_SECONDARY, true);
+    if r.h > HUD_COMPACT_H + 1.0 {
+        let div = Rect::new(
+            r.x + HUD_PAD_L,
+            r.y + HUD_COMPACT_H - 1.0,
+            (r.w - HUD_PAD_L - HUD_PAD_R).max(0.0),
+            1.0,
+        );
+        p.rect(div, faded(vd::BORDER_CONTROL, 0.5), 0.0);
+        let mut row = 0usize;
+        for line in specs.into_iter().chain(details.iter().map(|l| l.as_str())) {
+            let y = r.y + HUD_COMPACT_H + 14.0 + HUD_DETAIL_ROW_H * row as f32;
+            if y > r.bottom() - 4.0 {
+                break;
+            }
+            p.text(line, r.x + HUD_PAD_L, y, ty::CAPTION, vd::TEXT_PRIMARY, true);
+            row += 1;
         }
-        p.text(line.as_str(), r.x + 10.0, y, ty::CAPTION, vd::TEXT_PRIMARY, true);
-        row += 1;
     }
     p.pop_clip();
     p.set_opacity(1.0);
@@ -2768,13 +2847,17 @@ mod tests {
 
     #[test]
     fn the_boot_screen_reads_over_the_slate_boot_backdrop_in_sdr_and_hdr() {
-        use crate::prewarm::{COUNT_INK, FILL, HEADING_INK, PERCENT_INK, TRACK};
+        use crate::prewarm::{BRAND_INK, COUNT_INK, FILL, HEADING_INK, PERCENT_INK, TRACK};
         let slate = Rgba::hex(0x353643);
         for scene_over_paper in [1.0, 203.0 / 80.0, 203.0 / 300.0] {
             let bg = to_linear(slate).map(|c| c * scene_over_paper);
-            for fg in [HEADING_INK, PERCENT_INK, COUNT_INK] {
+            for fg in [HEADING_INK, BRAND_INK, PERCENT_INK, COUNT_INK] {
                 let ratio = contrast(blend_linear(fg, bg), bg);
                 assert!(ratio >= 4.5, "{fg:?} with the scene at {scene_over_paper:.2}x paper white: {ratio:.2}");
+            }
+            for stop in vd::SUNSET_STOPS {
+                let ratio = contrast(blend_linear(stop, bg), blend_linear(TRACK, bg));
+                assert!(ratio >= 3.0, "{stop:?} over track with the scene at {scene_over_paper:.2}x paper white: {ratio:.2}");
             }
             let ratio = contrast(blend_linear(FILL, bg), blend_linear(TRACK, bg));
             assert!(ratio >= 3.0, "fill over track with the scene at {scene_over_paper:.2}x paper white: {ratio:.2}");
@@ -3251,7 +3334,11 @@ mod tests {
             let line = p.measure(widest, ty::CAPTION, true);
             assert!(line > p.measure(launch, ty::CAPTION, true), "{width}x{height}");
             let r = hud_footprint(&mut p, &v).expect("a shown pill has a footprint");
-            assert_eq!(r.w, line + 20.0, "{width}x{height}: the pill is narrower than its line and padding");
+            let head = hud_head(&v);
+            let (left, right) = hud_min_width(&mut p, &head);
+            let card = HUD_PAD_L + left + HUD_HEAD_GAP + right + HUD_PAD_R;
+            assert_eq!(r.w, card.min(p.full_w() - 2.0 * HUD_MARGIN), "{width}x{height}: the card is narrower than its contents");
+            assert!(r.w >= left + right, "{width}x{height}: the brand column would clip");
             assert_eq!(r.h, HUD_COMPACT_H, "{width}x{height}: the line wrapped");
             assert!((r.right() - (p.full_w() - HUD_MARGIN)).abs() < 0.01 && r.y == HUD_MARGIN, "{width}x{height}: {r:?}");
             assert!(r.right() <= p.full_w() - HUD_MARGIN, "{width}x{height}: {} of {}", r.right(), p.full_w());

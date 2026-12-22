@@ -8,40 +8,47 @@ use crate::line::Line;
 
 pub const COMPILING: &str = "COMPILING PIPELINES";
 pub const LOADING: &str = "LOADING PIPELINES";
+/// Our name over the loading heading and the pill.
+pub const BRAND_TEXT: &str = "THE BLACK CHICKEN";
 pub const FADE_S: f64 = 0.22;
 pub const FILL_TAU_S: f64 = 0.12;
 const FILL_SETTLE_S: f64 = 1.0;
 const PULSE_S: f64 = 1.4;
 const WARM: &str = "0123456789,/% ";
 
-pub const HEADING: TypeToken = TypeToken { size: 24.0, line: 30.0, semibold: true };
-pub const PERCENT: TypeToken = TypeToken { size: 14.0, line: 18.0, semibold: true };
-pub const COUNT: TypeToken = TypeToken { size: 14.0, line: 18.0, semibold: false };
+pub const HEADING: TypeToken = TypeToken { size: 30.0, line: 36.0, semibold: true };
+pub const BRAND: TypeToken = TypeToken { size: 13.0, line: 16.0, semibold: true };
+pub const PERCENT: TypeToken = TypeToken { size: 16.0, line: 20.0, semibold: true };
+pub const COUNT: TypeToken = TypeToken { size: 15.0, line: 20.0, semibold: false };
 pub const PILL_TEXT: TypeToken = TypeToken { size: 12.0, line: 16.0, semibold: true };
 
-pub const BAR_W: f32 = 540.0;
-pub const BAR_H: f32 = 4.0;
-pub const BAR_RADIUS: f32 = 2.0;
+pub const BAR_W: f32 = 560.0;
+pub const BAR_H: f32 = 6.0;
+pub const BAR_RADIUS: f32 = 3.0;
 pub const SIDE_MARGIN: f32 = 48.0;
-pub const HEADING_GAP: f32 = 15.0;
-pub const READOUT_GAP: f32 = 11.0;
+pub const HEADING_GAP: f32 = 22.0;
+pub const READOUT_GAP: f32 = 13.0;
 pub const BAR_CENTER_Y: f32 = 0.495;
+const BRAND_GAP: f32 = 10.0;
 
 pub const HEADING_INK: Rgba = Rgba::hex(0xFFFFFF).with_alpha(245);
+pub const BRAND_INK: Rgba = vd::ACCENT_CYAN;
 pub const SHADOW: Rgba = Rgba::hex(0x000000).with_alpha(71);
-pub const TRACK: Rgba = Rgba::hex(0xFFFFFF).with_alpha(46);
-pub const FILL: Rgba = Rgba::hex(0xFFFFFF).with_alpha(240);
-pub const PERCENT_INK: Rgba = Rgba::hex(0xFFFFFF).with_alpha(230);
-pub const COUNT_INK: Rgba = Rgba::hex(0xFFFFFF).with_alpha(173);
+pub const TRACK: Rgba = Rgba::hex(0x000000).with_alpha(140);
+pub const FILL: Rgba = vd::ACCENT_SUNSET;
+pub const PERCENT_INK: Rgba = Rgba::hex(0xFFFFFF).with_alpha(235);
+pub const COUNT_INK: Rgba = Rgba::hex(0xFFFFFF).with_alpha(180);
 pub const PULSE: Rgba = Rgba::hex(0xFFFFFF).with_alpha(200);
 pub const PILL_PLATE: Rgba = Rgba::hex(0x101318).with_alpha(252);
 
 pub const PILL_TOP: f32 = 6.0;
-pub const PILL_H: f32 = 26.0;
+pub const PILL_H: f32 = 28.0;
 const PILL_PAD: f32 = 12.0;
 const PILL_GAP: f32 = 10.0;
+const PILL_DOT: f32 = 8.0;
+const PILL_DOT_GAP: f32 = 9.0;
 const PILL_BAR_W: f32 = 120.0;
-const PILL_BAR_H: f32 = 3.0;
+const PILL_BAR_H: f32 = 4.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PrewarmLook {
@@ -281,6 +288,9 @@ fn pulse(v: &PrewarmView, bar: Rect) -> Rect {
     Rect::new(bar.x - w + (bar.w + w) * phase, bar.y, w, bar.h)
 }
 
+/// The Black Chicken progress bar: a dark track with a sunset gradient fill
+/// that ends in a bright tip, so the bar reads as ours in both the boot
+/// screen and the in-game pill.
 fn track_and_fill(p: &mut Painter, v: &PrewarmView, bar: Rect, radius: f32) {
     p.rect(bar, TRACK, radius);
     if v.of == 0 {
@@ -291,7 +301,11 @@ fn track_and_fill(p: &mut Painter, v: &PrewarmView, bar: Rect, radius: f32) {
     } else {
         let w = (bar.w * v.fill.clamp(0.0, 1.0)).max(0.0);
         if w > 0.0 {
-            p.rect(Rect::new(bar.x, bar.y, w, bar.h), FILL, radius.min(w * 0.5));
+            let r = radius.min(w * 0.5);
+            p.gradient(Rect::new(bar.x, bar.y, w, bar.h), vd::SUNSET_STOPS, 90.0, r);
+            if w > 8.0 {
+                p.rect(Rect::new(bar.x + w - 8.0, bar.y, 8.0, bar.h), HEADING_INK, r);
+            }
         }
     }
 }
@@ -300,13 +314,26 @@ pub fn paint_boot(p: &mut Painter, v: &PrewarmView) {
     let (fw, fh) = (p.full_w(), p.full_h());
     p.measure(WARM, PERCENT, true);
     p.measure(WARM, COUNT, true);
+    p.measure(BRAND_TEXT, BRAND, false);
     p.set_opacity(v.level);
     let bar = boot_bar(fw, fh);
     let cx = fw * 0.5;
     let heading = v.title.as_str();
     let baseline = bar.y - HEADING_GAP;
+    // Our name sits over the heading, in the same cyan as the FPS card.
+    let brand_baseline = baseline - HEADING.size - BRAND_GAP;
+    p.text_center(BRAND_TEXT, cx + 1.0, brand_baseline + 1.0, BRAND, SHADOW);
+    p.text_center(BRAND_TEXT, cx, brand_baseline, BRAND, BRAND_INK);
     p.text_center(heading, cx + 1.0, baseline + 1.0, HEADING, SHADOW);
     p.text_center(heading, cx, baseline, HEADING, HEADING_INK);
+    // Short sunset rule between heading and bar.
+    let rule_w = 56.0;
+    p.gradient(
+        Rect::new(cx - rule_w * 0.5, baseline + 8.0, rule_w, 2.0),
+        vd::SUNSET_STOPS,
+        90.0,
+        1.0,
+    );
     track_and_fill(p, v, bar, BAR_RADIUS);
     if v.of > 0 {
         let readout = bar.bottom() + READOUT_GAP + PERCENT.size * 0.72;
@@ -321,7 +348,8 @@ pub fn paint_boot(p: &mut Painter, v: &PrewarmView) {
 pub fn pill_rect(p: &mut Painter, v: &PrewarmView) -> Rect {
     let title = p.measure(v.title.as_str(), PILL_TEXT, false);
     let pct = p.measure("100%", PILL_TEXT, true);
-    let w = (PILL_PAD * 2.0 + title + PILL_GAP + PILL_BAR_W + PILL_GAP + pct).min(p.full_w() - 2.0 * PILL_PAD);
+    let w = (PILL_PAD * 2.0 + PILL_DOT + PILL_DOT_GAP + title + PILL_GAP + PILL_BAR_W + PILL_GAP + pct)
+        .min(p.full_w() - 2.0 * PILL_PAD);
     Rect::new((p.full_w() - w) * 0.5, PILL_TOP, w, PILL_H)
 }
 
@@ -333,7 +361,10 @@ pub fn paint_banner(p: &mut Painter, v: &PrewarmView) {
     p.border(r, vd::BORDER_CONTROL, 1.0, r.h * 0.5, None);
     p.push_clip(r);
     let baseline = r.y + r.h * 0.5 + PILL_TEXT.size * 0.36;
-    let x = r.x + PILL_PAD;
+    // Sunset dot, matching the stripe on the FPS card.
+    let dot = Rect::new(r.x + PILL_PAD, (r.y + (r.h - PILL_DOT) * 0.5).round(), PILL_DOT, PILL_DOT);
+    p.gradient(dot, vd::SUNSET_STOPS, 135.0, PILL_DOT * 0.5);
+    let x = dot.right() + PILL_DOT_GAP;
     let title_w = p.text(v.title.as_str(), x, baseline, PILL_TEXT, HEADING_INK, false);
     let bar = Rect::new(x + title_w + PILL_GAP, (r.y + (r.h - PILL_BAR_H) * 0.5).round(), PILL_BAR_W, PILL_BAR_H);
     track_and_fill(p, v, bar, PILL_BAR_H * 0.5);
