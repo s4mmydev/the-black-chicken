@@ -391,6 +391,12 @@ fn build_opus(compiler: Compiler, out_dir: &Path) {
         .join("third-party")
         .join("opus-1.5.2");
     let root = root.canonicalize().unwrap_or(root);
+    // Local build fix: clang-cl cannot resolve quoted includes relative to a
+    // `\\?\` verbatim directory passed via -I (e.g. celt/x86/x86cpu.h).
+    let root = match root.to_str() {
+        Some(s) => PathBuf::from(s.strip_prefix(r"\\?\").unwrap_or(s)),
+        None => root,
+    };
     println!("cargo:rerun-if-changed={}", root.display());
     assert!(
         root.join("include").join("opus.h").exists(),
