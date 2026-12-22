@@ -14,6 +14,11 @@ use std::io::{Seek, SeekFrom};
 use std::sync::{Arc, Mutex};
 
 /// Primary GitHub Releases API endpoint (all releases; drafts ignored).
+/// Cooked Chicken is its own port (LarpMoreBetter 0.8.1 + Vodka 0.8.1 bits +
+/// local changes). Upstream LarpMoreBetter releases must never replace the
+/// port's engine or launcher, so the launcher's update check is switched off.
+pub const UPSTREAM_UPDATES: bool = false;
+
 pub const DEFAULT_RELEASE_API: &str =
     "https://api.github.com/repos/larp-more-better/larp-more-better/releases";
 /// Automatic fallback GTA HUB Gitea Releases API endpoint.

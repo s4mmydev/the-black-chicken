@@ -422,7 +422,7 @@ pub fn row_scroll(focus_y: f32, rows: usize, view_h: f32) -> f32 {
 
 fn header(p: &mut Painter, v: &View, x: f32, right: f32) {
     p.text(
-        "LMB SETTINGS",
+        "COOKED CHICKEN",
         x,
         54.0,
         ty::OVERLINE,

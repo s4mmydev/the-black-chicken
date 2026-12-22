@@ -1,0 +1,85 @@
+# Cooked Chicken
+
+Cooked Chicken is a personal, local port ("our own port") of the LarpMoreBetter
+runtime. It keeps the graphics of LarpMoreBetter 0.8.1 and folds in Vodka 0.8.1's
+population/traffic/draw-distance controls so a low-VRAM RTX 30-series laptop can
+hold Vodka-like frame rates with much better picture quality.
+
+Not affiliated with, endorsed by, or supported by the LarpMoreBetter or Vodka
+authors. All upstream copyright notices, `LICENSE` (GPL-3.0-or-later) and
+`CREDITS.md` lineage apply in full. The source of this port is the working tree
+this file lives in; the engine is `crates/` + `apps/larp`, the launcher is
+`launcher/`.
+
+## What is in this port
+
+Base: LarpMoreBetter 0.8.1 (engine commit `ec5b73a`, launcher `dae869d`),
+GPL-3.0-or-later.
+
+Carried over from Vodka 0.8.1 (GPL-3.0-or-later), one piece at a time:
+
+- **Population hooks**: `crates/larp-hle/src/population.rs` with the hook
+  entry in `crates/larp-game/src/hooks.rs` and the install call in
+  `apps/larp/src/run.rs` (`apps/larp/src/hooks.rs::population`).
+- **Draw scale / crowd density / traffic density**: live settings
+  `draw_scale`, `crowd_density`, `traffic_density` (env `LARP_DRAW_SCALE`,
+  `LARP_CROWD_DENSITY`, `LARP_TRAFFIC_DENSITY`) wired through
+  `crates/larp-game/src/settings.rs`, `crates/larp-hle/src/settings.rs`,
+  `crates/larp-settings-core/src/registry.rs`, the F10 menu
+  (`crates/larp-ingame-ui/src/settings.rs`, `canon.rs`) and `lmb.toml`
+  `[graphics]` (`crates/larp-hle/src/settings/lmb_config.rs`).
+
+Deliberately **not** carried over:
+
+- Vodka's DLSS INT8 runtime (`LARP_DLSS_INT8`, `dlssg_sm86.dll` package).
+- Vodka's bundled shader-replace DXIL set. LarpMoreBetter 0.8.1 ships none.
+- External MFG Unlocker DLLs: use your own copy (for example
+  `bin\mfg\MFGUnlocker.dll`) through `mfg_unlocker` / `LARP_MFG_UNLOCKER`.
+
+Cooked Chicken changes on top:
+
+- **Branding**: launcher window title, header badge/title, setup banner, desktop
+  shortcut and Steam shortcut name, launcher icon and version resource, and the
+  F10 header now read "Cooked Chicken". Internal crate/file names (`larp.exe`,
+  `larp-launcher.exe`, `lmb.toml`, `LMB Native` engine labels) are unchanged so
+  saves, caches and existing installs keep working.
+- **Upstream updates disabled** (`updater::UPSTREAM_UPDATES = false` in
+  `launcher/apps/larp-launcher/src/updater.rs`, checked in
+  `gui.rs::start_update_check`): stock LarpMoreBetter releases must not
+  overwrite the merged engine.
+- Build fix: `crates/larp-hle/build.rs` strips the `\\?\` verbatim prefix from
+  the canonicalized opus root so clang-cl resolves quoted includes
+  (`x86/x86cpu.h`) on Windows.
+
+## Build (Windows x64)
+
+Engine (needs DXC 6.10):
+
+```powershell
+cd D:\lmb-merge
+$env:DXC = "D:\tools\dxc\bin\x64\dxc.exe"
+$env:LARP_DXIL = "D:\tools\dxc\bin\x64\dxil.dll"
+$env:DXC_6_10 = $env:DXC
+cargo build --release -p larp
+```
+
+Launcher:
+
+```powershell
+cd D:\lmb-merge\launcher
+cargo build --release -p larp-launcher
+```
+
+Outputs: `target\release\larp.exe` and `launcher\target\release\larp-launcher.exe`.
+Tests: `cargo test -p larp-ingame-ui`, `cargo test -p larp-game -p larp-settings-core`,
+`cargo test -p larp-hle --lib settings:: -- --test-threads=1`, and
+`cargo test -p larp-launcher` from `launcher/`.
+
+## Practical tips
+
+- Ghost trails behind fast cars come from frame generation when the real
+  (pre-FG) frame rate is low. 4x on an RTX 3050 with ~15 real fps is the worst
+  case; 3x in F10 -> Graphics usually looks cleaner at the same shown FPS.
+- Turning the title's Motion blur off (F10 -> Graphics) removes one source of
+  smear that frame generation amplifies.
+- `Insert` opens the external MFG Unlocker's own overlay when it is loaded.

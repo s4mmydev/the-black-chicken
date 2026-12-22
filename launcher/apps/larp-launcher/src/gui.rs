@@ -940,6 +940,12 @@ impl AppState {
     }
 
     fn start_update_check(&mut self, manual: bool) {
+        if !updater::UPSTREAM_UPDATES {
+            self.update_check_state = UpdateCheckState::Skipped(
+                "Cooked Chicken build - upstream updates disabled".into(),
+            );
+            return;
+        }
         if self.update_job.is_some() {
             if manual {
                 self.update_check_manual = true;

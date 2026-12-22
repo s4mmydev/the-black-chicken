@@ -6,8 +6,8 @@ use std::{
 
 const MANIFEST_XML: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0" xmlns:asmv3="urn:schemas-microsoft-com:asm.v3">
-  <assemblyIdentity version="0.8.1.0" processorArchitecture="amd64" name="LarpMoreBetter.LmbLauncher" type="win32"/>
-  <description>LMB Launcher</description>
+  <assemblyIdentity version="0.8.1.0" processorArchitecture="amd64" name="CookedChicken.Launcher" type="win32"/>
+  <description>Cooked Chicken Launcher</description>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>
@@ -40,12 +40,12 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "CompanyName", "Larp More Better\0"
-      VALUE "FileDescription", "LMB Launcher\0"
+      VALUE "CompanyName", "Cooked Chicken\0"
+      VALUE "FileDescription", "Cooked Chicken Launcher\0"
       VALUE "FileVersion", "0.8.1.0\0"
       VALUE "InternalName", "larp-launcher\0"
       VALUE "OriginalFilename", "larp-launcher.exe\0"
-      VALUE "ProductName", "Larp More Better\0"
+      VALUE "ProductName", "Cooked Chicken\0"
       VALUE "ProductVersion", "0.8.1\0"
     END
   END
@@ -56,7 +56,7 @@ BEGIN
 END
 "#;
 
-/// Generate a valid 32x32 32-bit BGRA Windows `.ico` with LMB dusk gradient branding.
+/// Generate a valid 32x32 32-bit BGRA Windows `.ico` with Cooked Chicken warm roast gradient branding.
 fn generate_ico() -> Vec<u8> {
     const W: u32 = 32;
     const H: u32 = 32;
@@ -92,15 +92,15 @@ fn generate_ico() -> Vec<u8> {
                 0u8
             };
             let t = (nx * 0.65 + ny * 0.35).clamp(0.0, 1.0);
-            let mut r = (245.0 * (1.0 - t) + 56.0 * t) as u8;
-            let mut g = (78.0 * (1.0 - t) + 216.0 * t) as u8;
-            let mut b = (162.0 * (1.0 - t) + 245.0 * t) as u8;
+            let mut r = (214.0 * (1.0 - t) + 255.0 * t) as u8;
+            let mut g = (92.0 * (1.0 - t) + 196.0 * t) as u8;
+            let mut b = (28.0 * (1.0 - t) + 60.0 * t) as u8;
             // Subtle dark inner badge border & play chevron
             let in_play = nx >= 0.36 && nx <= 0.72 && (ny - 0.5).abs() <= (0.72 - nx) * 0.62;
             if in_play && alpha == 255 {
-                r = 16;
-                g = 14;
-                b = 32;
+                r = 34;
+                g = 16;
+                b = 6;
             }
             dib.extend_from_slice(&[b, g, r, alpha]);
         }
