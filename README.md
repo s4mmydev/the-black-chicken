@@ -1,38 +1,89 @@
-# larp-more-better v0.8.1
+# Cooked Chicken
 
-General-purpose Windows x64 compatibility and translation runtime for Xbox Series (GDK) titles.
+A Windows x64 compatibility port for GTA VI (Xbox Series build) that tries to
+sit between two community runtimes: the picture quality of LarpMoreBetter and
+the population/traffic tricks that let Vodka run on weaker GPUs. It is a small
+personal fork, not a rewrite: one engine exe, one launcher, one `lmb.toml`.
 
-[Download for Windows x64](https://github.com/larp-more-better/larp-more-better/releases/download/v0.8.1/LarpMoreBetter-0.8.1.zip) | [Release notes](https://git.gtahub.st/larp-more-better/larp-more-better/releases/tag/v0.8.1) | [GitHub mirror](https://github.com/larp-more-better/larp-more-better/releases/tag/v0.8.1) | [GPL-3.0 corresponding source](https://git.gtahub.st/larp-more-better/larp-more-better/archive/v0.8.1.zip) | [Credits and build lineage](CREDITS.md)
+> No game files, keys or copyrighted title assets are hosted here. You need
+> your own legally owned copy of the title directory.
 
-> **No proprietary title files or copyrighted game assets are included.** You must supply your own legally owned Xbox Series (GDK) title directory.
+## What it is
 
-## First install
+Cooked Chicken is built on **LarpMoreBetter 0.8.1** (engine `ec5b73a`,
+launcher `dae869d`, GPL-3.0-or-later) and pulls a few pieces from
+**Vodka 0.8.1** (GPL-3.0-or-later). Everything else about how the engine works
+is LarpMoreBetter's work; see `CREDITS.md` for the full build lineage.
 
-Extract `LarpMoreBetter-0.8.1.zip` into a fresh folder and open `larp-launcher.exe`. Select your title directory (containing `MicrosoftGame.config` or the title executable), choose a hardware preset and click **Play**. Press **F10** in-game to open settings. The launcher and the F10 menu share `lmb.toml`.
+### Added from Vodka 0.8.1
 
-The single ZIP includes the launcher at the top level, both engine builds in `bin/` and a quick-start guide in `README.txt`. The launcher selects `bin/larp-znver5.exe` on AMD Zen 5 and `bin/larp.exe` on other supported x86-64-v3 CPUs.
+- **Population hooks** (`crates/larp-hle/src/population.rs`, wired in
+  `crates/larp-game/src/hooks.rs` and `apps/larp/src/run.rs`).
+- **Draw Distance Scale, Crowd Density, Traffic Density** as live settings
+  (`draw_scale`, `crowd_density`, `traffic_density`; env `LARP_DRAW_SCALE`,
+  `LARP_CROWD_DENSITY`, `LARP_TRAFFIC_DENSITY`), shown in the F10 menu under
+  Graphics and in `lmb.toml` under `[graphics]`.
 
-On NVIDIA GPUs, accept the one-time Windows administrator prompt to set the game's driver shader cache to 2048 MiB. If you decline, you can retry from the launcher.
+### Local changes
 
-## Upgrading
+- **Cooked Chicken branding** in the launcher (window title, header, setup
+  banner, shortcuts, icon, version info) and in the F10 header. File names,
+  `lmb.toml`, saves and cache stay in the LMB layout so existing installs keep
+  working.
+- **Upstream auto-update disabled** so stock LarpMoreBetter releases cannot
+  replace this engine (`UPSTREAM_UPDATES = false` in the launcher).
+- **Windows build fix** for clang-cl include resolution in
+  `crates/larp-hle/build.rs` (strips the `\\?\` prefix from the opus root).
 
-- **From v0.8.0:** Extract `LarpMoreBetter-0.8.1-dropin-from-0.8.0.zip` into your existing v0.8.0 folder (the one that holds `larp-launcher.exe`) and overwrite when asked. v0.8.1 keeps the v0.8.0 shader cache, so there is no full shader rebuild; only a short one-time driver pipeline refresh for depth-biased shadows.
-- **From v0.7.x or v0.6.x:** Extract v0.8.1 into a fresh folder. Open `larp-launcher.exe` and choose **Tools > Import Saves & Settings**, or copy your old `data/` folder into the new install. Shaders rebuild once on first launch. You can remove the old shader cache from **Tools** after checking your saves and settings.
+### Deliberately not included
 
-## What's new in v0.8.1
+- Vodka's DLSS INT8 runtime package.
+- Bundled shader-replace DXIL files (none; same as LarpMoreBetter 0.8.1).
+- The external MFG Unlocker DLL. Put your own `MFGUnlocker.dll` /
+  `winmm.dll` in `bin\mfg\` and set `mfg_unlocker` in `lmb.toml` if you want
+  multi-frame generation on RTX 20/30 cards.
 
-- **Beer RR (Raw Reflections) fixed and on in the PS5 Pro and High End PC presets (with DLSS Ray Reconstruction).** No more solid-black chrome and mirrors, water and glass reflection guides are back, and GPU memory sharing stays off on 16 GB cards while raw reflections run.
-- **Sharp signs, props and textures.** Streamed textures recover their full detail (port of Vodka `#4020`), 12 GB+ cards drop fewer mips under memory pressure, and the PS5 Pro preset uses High texture streaming with Ultra character and prop textures.
-- **Headlight shadow ripples fixed.** Ported Beer's `D16_S8` depth-bias scaling (`LARP_D16_BIAS=0` turns it off).
-- **Frame Generation.** MVFG is back as a backend, RTX 40-series cards unlock `3x` to `6x`, RTX 20/30-series cards get a one-click verified **Download MFG-Unlocker 1.7.3** (plus local `.dll`/`.zip` picker) in `larp-launcher.exe`, and the new **FG Camera Mode** keeps **Projection (Default)** as default.
-- **Xbox controller rumble fixed.** DualSense PS5 haptics now turn on only when a Sony controller is connected.
-- **Settings and HUD.** Presets keep your manual video memory budget, the Low Spec 8 GB preset renders the UI at full resolution, sharpening defaults to **CAS**, the v0.6.3 frosted-glass HUD is back as **FPS Monitor Style > Classic (v0.6.3)**, and all 27 advanced F10 settings are back (press **M** / **Y**).
-- **Launcher v0.8.1.** Large Pages setup runs from `larp-launcher.exe` itself (no separate script), safer shader cache carry-over, DLC reconciliation, stricter NVIDIA shader cache detection, a one-click pagefile fix and full PS5 Pro preset parity.
+## Download and run
 
-## Integrity and credits
+Grab the release zip, extract it to a new folder and start
+`larp-launcher.exe`. Point it at your own title directory, pick a preset and
+press Play. In game, `F10` opens the settings overlay; `lmb.toml` is shared
+between the launcher and F10.
 
-`larp-frontier` is the base repository for `larp-more-better` and was built by [CuddlyBlanket](https://git.gtahub.st/cuddlyblanket/larp-frontier) under GPL-3.0-or-later. Additional v0.8.0 and v0.8.1 credits include **skodar** (NVIDIA Streamline Frame Generation), **Beer** (varied weather & raw reflection RR), **Vodka** (shader optimizations, fixes, KBM preset), **dualsense-ps5-compatibility / DualSense PS5 Parity / SAxense**, **RenoDX (`clshortfuse`)**, and community contributors (`alfredhermesthethird`, `EmanuelErnesto`, `plt-ops`, `Feroz`, `@Phantom`, `moistman7`, `clank`, `reium`, `dabiin`, `pawl`, `zecadinha`).
+Released builds contain the engine at `bin\larp.exe` (x86-64-v3 profile).
 
-The archive includes `bin/BUILD.txt` and `bin/SHA256SUMS.txt` for build identity and file verification. See [LICENSE](LICENSE), [CREDITS.md](CREDITS.md) and [THIRD-PARTY.txt](packaging/frontier-launcher/THIRD-PARTY.txt).
+### Tips
 
-Full engine source is at the repository root (`Cargo.toml`, `crates/`, `apps/`) and the Desktop Launcher source is in [launcher/](launcher/).
+- Trails behind fast cars are a frame-generation artefact when the real frame
+  rate is low. If you see them, try 3x frame generation (F10 -> Graphics) and
+  turn the title's Motion blur off.
+- Draw Distance Scale, Crowd Density and Traffic Density default to 100%.
+  Lowering them is the cheapest performance lever: draw scale 50% with crowd
+  and traffic at 40% is a good starting point on 6 GB cards.
+
+## Build from source
+
+Requirements: Windows 10/11 x64, Visual Studio 2022 build tools (C++), Windows
+SDK, Rust 1.98.1 (`rust-toolchain.toml`), and DXC 6.10 for the engine.
+
+```powershell
+# engine
+$env:DXC = "C:\path\to\dxc.exe"
+$env:LARP_DXIL = "C:\path\to\dxil.dll"
+$env:DXC_6_10 = $env:DXC
+cargo build --release -p larp
+
+# launcher
+cd launcher
+cargo build --release -p larp-launcher
+```
+
+See `COOKED_CHICKEN.md` for what each change touches and `CREDITS.md` for the
+upstream history.
+
+## License
+
+GPL-3.0-or-later. Copyright and attribution for the LarpMoreBetter, Vodka and
+larp-frontier lineage remain with their authors; see `LICENSE`, `CREDITS.md`
+and `bin/legal/`. Cooked Chicken is not affiliated with or endorsed by any of
+those projects.
