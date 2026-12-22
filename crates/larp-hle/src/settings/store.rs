@@ -164,7 +164,9 @@ pub(super) fn apply_pick(s: &mut State, o: usize, to: Pick) -> When {
     opt.wanted = to;
     let when = opt.when(s.live);
     match when {
-        When::Now | When::Reset if !def.target.in_block() => {
+        // Ported from VODKA: draw_scale is applied through the title's settings
+        // manager so the draw-distance fields are rescaled in the same block.
+        When::Now | When::Reset if !def.target.in_block() && def.target != super::Target::DrawScale => {
             opt.running = to;
             opt.launch_value = None;
             super::ours(def.target, to.map(|i| def.choices[i].value));
@@ -208,7 +210,7 @@ pub(super) fn apply_continuous(s: &mut State, o: usize, value: f64) -> When {
     opt.wanted = exact_pick;
     let when = opt.when(s.live);
     match when {
-        When::Now | When::Reset if !def.target.in_block() => {
+        When::Now | When::Reset if !def.target.in_block() && def.target != super::Target::DrawScale => {
             opt.running = exact_pick;
             opt.launch_value = if exact_pick.is_none() { Some(value) } else { None };
             super::ours(def.target, Some(value));

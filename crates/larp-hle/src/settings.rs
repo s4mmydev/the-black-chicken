@@ -910,7 +910,21 @@ pub fn env_value(s: &Setting, text: &str) -> Option<f64> {
                     .map(|c| c.value)
             }
         }
+        // Ported from VODKA (GPL-3.0-or-later): a fraction or a percent.
+        Target::DrawScale => parse_scale_env(text, 0.20, 1.50),
+        Target::CrowdDensity | Target::TrafficDensity => parse_scale_env(text, 0.0, 1.50),
     }
+}
+
+/// A scale from text: `50%` (a percent) or `0.5` (a fraction), within `min..=max`.
+fn parse_scale_env(text: &str, min: f64, max: f64) -> Option<f64> {
+    let t = text.trim();
+    let v = if let Some(pct) = t.strip_suffix('%') {
+        pct.trim().parse::<f64>().ok()? / 100.0
+    } else {
+        t.parse::<f64>().ok()?
+    };
+    (v.is_finite() && (min..=max).contains(&v)).then_some(v)
 }
 
 pub fn env_numbers(s: &Setting) -> Option<std::ops::RangeInclusive<u32>> {
@@ -1114,7 +1128,11 @@ fn ours(target: Target, value: Option<f64>) {
             };
             larp_core::i18n::set_language(tag);
         }
-        Target::Field { .. } | Target::OutputSize { .. } => {}
+        // Ported from VODKA (GPL-3.0-or-later): the crowd/traffic density hooks.
+        Target::CrowdDensity => crate::population::set_crowd(value.map(|v| v as f32)),
+        Target::TrafficDensity => crate::population::set_traffic(value.map(|v| v as f32)),
+        // The draw-distance fields it scales are written in `apply_ours`.
+        Target::Field { .. } | Target::OutputSize { .. } | Target::DrawScale => {}
     }
 }
 
@@ -1873,7 +1891,10 @@ unsafe fn get(block: *const u8, target: Target) -> Option<f64> {
             | Target::NvapiCvv
             | Target::FirstPerson
             | Target::FirstPersonFov
-            | Target::Language => None,
+            | Target::Language
+            | Target::DrawScale
+            | Target::CrowdDensity
+            | Target::TrafficDensity => None,
         }
     }
 }
@@ -1925,8 +1946,56 @@ unsafe fn put(block: *mut u8, target: Target, v: f64) {
             | Target::NvapiCvv
             | Target::FirstPerson
             | Target::FirstPersonFov
-            | Target::Language => {}
+            | Target::Language
+            | Target::DrawScale
+            | Target::CrowdDensity
+            | Target::TrafficDensity => {}
         }
+    }
+}
+
+// ---- Draw distance scale helpers, ported from VODKA (GPL-3.0-or-later) ----
+
+/// The draw-distance fields `draw_scale` scales when they have no choice of their own.
+fn is_draw_scale_controlled(key: &str) -> bool {
+    matches!(key, "lod_scale" | "grass_lod" | "small_cull_threshold")
+}
+
+fn draw_scale_value(opts: &[Opt]) -> Option<f64> {
+    opts.iter()
+        .find(|o| o.def.target == Target::DrawScale)
+        .and_then(Opt::written)
+}
+
+/// The title's `base` for `key` with the draw distance `scale` in it:
+/// `lod_scale`, `grass_lod` and, inversely and below 1.0, `small_cull_threshold`.
+fn scaled_default(key: &str, base: f64, scale: Option<f64>) -> f64 {
+    let Some(s) = scale else { return base };
+    match key {
+        "lod_scale" if base > 0.0 => (base * s).clamp(base.min(0.5), 4.0),
+        "grass_lod" if base > 0.0 => (base * s).clamp(0.10, 4.0),
+        "small_cull_threshold" if s < 1.0 && base > 0.0 => (base / s).min(4.0),
+        "small_cull_threshold" if s < 1.0 => ((1.0 - s) * 2.5).clamp(0.0, 4.0),
+        _ => base,
+    }
+}
+
+/// Puts [`scaled_default`] into the draw-distance fields without a choice of
+/// their own, or their captured base `o.title` when `scale` is `None`.
+///
+/// # Safety
+/// `block` must be a writable settings block of [`BLOCK_SIZE`] bytes.
+unsafe fn apply_draw_scale(block: *mut u8, opts: &[Opt], scale: Option<f64>) {
+    for o in opts {
+        if !is_draw_scale_controlled(o.def.key) || o.written().is_some() {
+            continue;
+        }
+        let Some(base) = o.title else {
+            continue;
+        };
+        let val = scaled_default(o.def.key, base, scale);
+        // SAFETY: `o.def.target` is a valid `Target::Field` within `BLOCK_SIZE` bytes of `block`.
+        unsafe { put(block, o.def.target, val) };
     }
 }
 
@@ -1959,6 +2028,7 @@ unsafe fn apply_ours(block: *mut u8, raw: &[boot::RawStamp]) -> Option<(Option<f
     let mut startup_frame_rate: Option<u32> = None;
     let ext_upscaler = larp_gpu::dlss::external_active();
     let keep_taa = keep_game_taa();
+    let draw_scale = draw_scale_value(&s.opts);
     let (mut reflection, mut gi) = (None, None);
     for o in &mut s.opts {
         // SAFETY: the caller's block.
@@ -1970,11 +2040,22 @@ unsafe fn apply_ours(block: *mut u8, raw: &[boot::RawStamp]) -> Option<(Option<f
             _ => None,
         };
         let explicit = saved_raw.or_else(|| o.written());
-        if first || explicit.is_none() {
+        // Ported from VODKA: while `draw_scale` is set, a draw-distance field's
+        // captured base is kept (not re-read from the scaled block).
+        if first || o.title.is_none() || !(draw_scale.is_some() && is_draw_scale_controlled(o.def.key)) {
             o.title = Some(was);
         }
         let mut effective =
             effective_block_value(o.def.key, explicit, ext_upscaler, keep_taa, o.title, tree_tessellation_allowed());
+        // Ported from VODKA (GPL-3.0-or-later): scale the title's base for
+        // draw-distance fields that have no choice of their own.
+        if let Some(scale) = draw_scale
+            && effective.is_none()
+            && is_draw_scale_controlled(o.def.key)
+            && let Some(base) = o.title
+        {
+            effective = Some(scaled_default(o.def.key, base, Some(scale)));
+        }
         if o.def.key == "lod_scale" && effective.is_none() {
             effective = lod_default();
         }
@@ -2116,6 +2197,7 @@ pub unsafe fn asking(manager: usize) {
     };
     let mut given = Vec::new();
     let mut live_frame_rate: Option<Option<u32>> = None;
+    let mut recalc_draw_scale = false;
     for o in &mut s.opts {
         let Some(pick) = o.queued.take() else {
             continue;
@@ -2127,6 +2209,13 @@ pub unsafe fn asking(manager: usize) {
             o.launch_value = None;
             None
         };
+        // Ported from VODKA (GPL-3.0-or-later): a live draw_scale change
+        // rescales the draw-distance fields below.
+        if o.def.target == Target::DrawScale {
+            recalc_draw_scale = true;
+            given.push(format!("draw_scale={}", pick.map_or("default", |i| o.def.choices[i].text)));
+            continue;
+        }
         if o.def.target.in_block() {
             let explicit = pick.map(|i| o.def.choices[i].value).or(queued_exact);
             let mut val = effective_block_value(
@@ -2151,10 +2240,18 @@ pub unsafe fn asking(manager: usize) {
                 if o.def.key == "frame_rate" {
                     live_frame_rate = Some(Some(v.round() as u32));
                 }
+                if is_draw_scale_controlled(o.def.key) && explicit.is_none() {
+                    recalc_draw_scale = true;
+                }
             }
         } else if o.def.key == "frame_rate" {
             live_frame_rate = Some(None);
         }
+    }
+    if recalc_draw_scale {
+        let scale = draw_scale_value(&s.opts);
+        // SAFETY: our copy, BLOCK_SIZE bytes.
+        unsafe { apply_draw_scale(block, &s.opts, scale) };
     }
     QUEUED.store(false, Ordering::Release);
     drop(guard);

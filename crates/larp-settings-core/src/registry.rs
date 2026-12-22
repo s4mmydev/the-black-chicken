@@ -221,6 +221,9 @@ registry! {
         SharpenMode, "graphics", "sharpen_mode", "Sharpening mode", Live, Quality, choices!("nis", "cas"), "cas", Engine("LARP_SHARPEN_MODE");
         TextureDetail, "graphics", "texture_detail", "Texture detail", Live, Quality, choices!("full", "1 level down", "2 levels down"), "full", Engine("LARP_TEXTURE_DETAIL");
         TextureBias, "graphics", "texture_bias", "Texture LOD bias", Live, Quality, choices!("auto", "0", "0.25", "0.5", "0.75", "1", "1.25", "1.5", "2"), "auto", Engine("LARP_TEXTURE_BIAS");
+        DrawScale, "graphics", "draw_scale", "Draw distance scale", Live, Quality, choices!("20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%", "125%", "150%"), "100%", Engine("LARP_DRAW_SCALE");
+        CrowdDensity, "graphics", "crowd_density", "Crowd density", Live, Quality, choices!("0%", "10%", "25%", "40%", "50%", "65%", "75%", "85%", "100%", "125%", "150%"), "100%", Engine("LARP_CROWD_DENSITY");
+        TrafficDensity, "graphics", "traffic_density", "Traffic density", Live, Quality, choices!("0%", "10%", "25%", "40%", "50%", "65%", "75%", "85%", "100%", "125%", "150%"), "100%", Engine("LARP_TRAFFIC_DENSITY");
         RtUltra, "graphics", "rt_ultra", "Ray tracing quality", Restart, Quality, choices!("off", "auto", "crisp", "max", "raw", "rr"), "off", Engine("LARP_RT_ULTRA");
         MotionBlur, "graphics", "motion_blur", "Motion blur", FrameReset, UserPersonal, Kind::Bool, "on", block(0x56C, BlockKind::Bool);
         DepthOfField, "graphics", "depth_of_field", "Depth of field", Live, UserPersonal, Kind::Bool, "on", Engine("LARP_DOF");

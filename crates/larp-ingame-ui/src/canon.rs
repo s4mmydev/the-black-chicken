@@ -54,6 +54,10 @@ pub(crate) const fn of(id: SettingId) -> Option<&'static Canon> {
         SettingId::FgCamera => Some(&Canon { section: "graphics", key: "fg_camera", tokens: &["projection", "synced", "real"] }),
         SettingId::StreamlineFg => Some(&Canon { section: "graphics", key: "fg_backend", tokens: &["auto", "off", "dlss_streamline", "dlss_ngx", "fsr", "xess", "mvfg"] }),
         SettingId::TextureBias => Some(&Canon { section: "graphics", key: "texture_bias", tokens: &["auto", "0", "0.25", "0.5", "0.75", "1", "1.25", "1.5", "2"] }),
+        // Ported from VODKA (GPL-3.0-or-later).
+        SettingId::DrawScale => Some(&Canon { section: "graphics", key: "draw_scale", tokens: &["20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%", "125%", "150%"] }),
+        SettingId::CrowdDensity => Some(&Canon { section: "graphics", key: "crowd_density", tokens: &["0%", "10%", "25%", "40%", "50%", "65%", "75%", "85%", "100%", "125%", "150%"] }),
+        SettingId::TrafficDensity => Some(&Canon { section: "graphics", key: "traffic_density", tokens: &["0%", "10%", "25%", "40%", "50%", "65%", "75%", "85%", "100%", "125%", "150%"] }),
         SettingId::ViewDistance => Some(&Canon { section: "graphics", key: "view_distance", tokens: &["0.75", "1", "1.25", "1.5"] }),
         SettingId::SoftShadows => Some(&Canon { section: "graphics", key: "soft_shadows", tokens: &["default", "low", "medium", "high", "ultra"] }),
         SettingId::LodScale => Some(&Canon { section: "graphics", key: "lod_scale", tokens: &["default", "0.25", "0.5", "0.75", "1", "1.5", "2", "4"] }),

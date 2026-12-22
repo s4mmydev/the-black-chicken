@@ -92,7 +92,20 @@ fn link(id: SettingId) -> Link {
         SettingId::Refresh => Link::Opt { key: "frame_rate", picks: &["unlimited", "30", "40", "60", "120", "240"] },
         SettingId::TextureDetail => {
             Link::Opt { key: "texture_detail", picks: &["full", "1 level down", "2 levels down"] }
-        }
+        },
+        // Ported from VODKA (GPL-3.0-or-later).
+        SettingId::DrawScale => Link::Opt {
+            key: "draw_scale",
+            picks: &["20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%", "125%", "150%"],
+        },
+        SettingId::CrowdDensity => Link::Opt {
+            key: "crowd_density",
+            picks: &["0%", "10%", "25%", "40%", "50%", "65%", "75%", "85%", "100%", "125%", "150%"],
+        },
+        SettingId::TrafficDensity => Link::Opt {
+            key: "traffic_density",
+            picks: &["0%", "10%", "25%", "40%", "50%", "65%", "75%", "85%", "100%", "125%", "150%"],
+        },
         SettingId::MotionBlur => Link::MotionBlur,
         SettingId::HdrPeak => Link::Opt {
             key: "hdr_peak_nits",

@@ -281,9 +281,12 @@ pub enum SettingId {
     HdrGradeHueCorrection,
     HdrRenodxUpgrade,
     MotionBlurScale,
+    DrawScale,
+    CrowdDensity,
+    TrafficDensity,
 }
 
-pub const SETTING_COUNT: usize = 203;
+pub const SETTING_COUNT: usize = 206;
 
 impl SettingId {
     pub const ALL: [SettingId; SETTING_COUNT] = [
@@ -490,6 +493,9 @@ impl SettingId {
         SettingId::HdrGradeHueCorrection,
         SettingId::HdrRenodxUpgrade,
         SettingId::MotionBlurScale,
+        SettingId::DrawScale,
+        SettingId::CrowdDensity,
+        SettingId::TrafficDensity,
     ];
 
     pub const fn index(self) -> usize {
@@ -2990,6 +2996,49 @@ pub const CATALOG: [SettingSpec; SETTING_COUNT] = [
         default: 3,
         blurb: [
             "Scales motion blur shutter length when Motion Blur is on.",
+            "Changes apply straight away.",
+        ],
+    },
+    // Ported from VODKA (GPL-3.0-or-later).
+    SettingSpec {
+        id: SettingId::DrawScale,
+        label: "Draw Distance Scale",
+        home: Tab::Graphics,
+        advanced: true,
+        when: When::Now,
+        control: Control::Choice,
+        options: &["20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%", "125%", "150%"],
+        default: 8,
+        blurb: [
+            "Scales object and grass detail distance, and small-object culling.",
+            "Changes apply straight away.",
+        ],
+    },
+    SettingSpec {
+        id: SettingId::CrowdDensity,
+        label: "Crowd Density",
+        home: Tab::Graphics,
+        advanced: true,
+        when: When::Now,
+        control: Control::Choice,
+        options: &["0%", "10%", "25%", "40%", "50%", "65%", "75%", "85%", "100%", "125%", "150%"],
+        default: 8,
+        blurb: [
+            "Scales ambient pedestrian and scenario spawn density.",
+            "Changes apply straight away.",
+        ],
+    },
+    SettingSpec {
+        id: SettingId::TrafficDensity,
+        label: "Traffic Density",
+        home: Tab::Graphics,
+        advanced: true,
+        when: When::Now,
+        control: Control::Choice,
+        options: &["0%", "10%", "25%", "40%", "50%", "65%", "75%", "85%", "100%", "125%", "150%"],
+        default: 8,
+        blurb: [
+            "Scales road and parked vehicle spawn density.",
             "Changes apply straight away.",
         ],
     },

@@ -1178,6 +1178,9 @@ pub fn game_setting_location<'a>(key: &'a str) -> (&'static str, &'a str) {
         | "frame_generation"
         | "reflex"
         | "vram_limit"
+        | "draw_scale"
+        | "crowd_density"
+        | "traffic_density"
         | "tree_tessellation_enabled" => ("graphics", key),
         _ => ("graphics.game", key),
     }
@@ -1201,6 +1204,10 @@ pub const CANONICAL_GAME_KEYS: &[(&str, &str, &str)] = &[
     ("graphics", "frame_generation", "frame_generation"),
     ("graphics", "reflex", "reflex"),
     ("graphics", "vram_limit", "vram_limit"),
+    // Ported from VODKA (GPL-3.0-or-later).
+    ("graphics", "draw_scale", "draw_scale"),
+    ("graphics", "crowd_density", "crowd_density"),
+    ("graphics", "traffic_density", "traffic_density"),
     ("graphics", "tree_tessellation_enabled", "tree_tessellation_enabled"),
 ];
 
@@ -2318,6 +2325,24 @@ pub fn build_startup_plan(doc: &LmbDocument, bench: bool) -> LmbStartupPlan {
         let t = vd.trim();
         if !t.is_empty() {
             push("LARP_LOD_SCALE_DEFAULT", t.to_owned());
+        }
+    }
+    // Ported from VODKA (GPL-3.0-or-later): draw distance scale and live
+    // crowd/traffic density.
+    for (key, var) in [
+        ("draw_scale", "LARP_DRAW_SCALE"),
+        ("crowd_density", "LARP_CROWD_DENSITY"),
+        ("traffic_density", "LARP_TRAFFIC_DENSITY"),
+    ] {
+        let raw = doc.get("graphics", key).or_else(|| doc.get("graphics.game", key));
+        let text = match raw {
+            Some(LmbValue::Str(s)) => s.trim().to_owned(),
+            Some(LmbValue::Float(f)) => format!("{f}"),
+            Some(LmbValue::Int(i)) => i.to_string(),
+            _ => String::new(),
+        };
+        if !text.is_empty() {
+            push(var, text);
         }
     }
     if let Some(movies) = doc.get_str("graphics", "movies") {

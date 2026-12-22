@@ -532,6 +532,7 @@ pub fn run(
     crate::hooks::rt_ultra(&hash, image.base())?;
     crate::hooks::first_person(&hash, image.base());
     crate::hooks::turn_limit(&hash, image.base());
+    crate::hooks::population(&hash, image.base());
     crate::hooks::dyn_compaction(&hash, image.base());
     crate::hooks::tlas_audit(&hash, image.base());
     crate::letterbox::install(&hash, image.base(), image.info().size_of_image as usize);
