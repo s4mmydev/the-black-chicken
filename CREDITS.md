@@ -9,6 +9,7 @@ This project is a branch from [larp-frontier](https://git.gtahub.st/cuddlyblanke
 The Black Chicken is a personal fork of LarpMoreBetter 0.8.1 (GPL-3.0-or-later) that also carries work from other GPL-3.0-or-later ports:
 
 - **Vodka 0.8.1** (`skuza-oss/vodka`): population hooks and the draw-scale / crowd-density / traffic-density settings, adapted in `crates/larp-hle/src/population.rs`, `crates/larp-game/src/hooks.rs` and the settings registry.
+- **Vodka 0.9.1** (`git.vodka.build/skuza/vodka`, commit `b97d1a94dc`): realtime FIFO ring drain with polled-realtime sync override (`LARP_DSTORAGE_BARRIER_PRIO`) and the waiting-read worker priority shield (`LARP_DSTORAGE_SHIELD`), re-implemented on LarpMoreBetter's dstorage scheduler in `crates/larp-hle/src/modules/dstorage.rs`.
 - **PengVIn 0.3.1** (`rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b`): cull-area far corners in double precision (`crates/pengvin-game/src/cull_area.rs`), adapted to this engine as `apps/larp/src/run/cull_area.rs`.
 
 ## Release chain from `larp-frontier` (`3355eda`) to `v0.6.3`

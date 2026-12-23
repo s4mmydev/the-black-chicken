@@ -26151,10 +26151,17 @@ fn make_window(width: u32, height: u32) -> windows::core::Result<HWND> {
     // SAFETY: registers our class once and creates a window of it.
     unsafe {
         let instance = GetModuleHandleW(None)?;
+        // The rooster icon the build embeds as resource id 1: taskbar, Alt-Tab
+        // and title bar all show it instead of the generic Windows icon.
+        let icon =
+            LoadIconW(Some(windows::Win32::Foundation::HINSTANCE::from(instance)), PCWSTR(1 as *const u16))
+                .unwrap_or_default();
         let class = WNDCLASSEXW {
             cbSize: size_of::<WNDCLASSEXW>() as u32,
             lpfnWndProc: Some(window_proc),
             hInstance: instance.into(),
+            hIcon: icon,
+            hIconSm: icon,
             lpszClassName: CLASS,
             hCursor: LoadCursorW(None, IDC_ARROW)?,
             ..Default::default()

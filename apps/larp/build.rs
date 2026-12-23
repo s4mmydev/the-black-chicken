@@ -34,9 +34,100 @@ use std::time::SystemTime;
 #[path = "src/replace_build_flags.rs"]
 mod replace_build_flags;
 
+/// The rooster icon and version block embedded in `larp.exe`.
+const ICON_RC: &str = r#"1 ICON "app-icon.ico"
+
+1 VERSIONINFO
+FILEVERSION 0,8,1,0
+PRODUCTVERSION 0,8,1,0
+FILEFLAGSMASK 0x3f
+FILEFLAGS 0x0
+FILEOS 0x40004
+FILETYPE 0x1
+FILESUBTYPE 0x0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "The Black Chicken\0"
+      VALUE "FileDescription", "The Black Chicken - LarpMoreBetter/Vodka port\0"
+      VALUE "FileVersion", "0.8.1.0\0"
+      VALUE "InternalName", "larp\0"
+      VALUE "OriginalFilename", "larp.exe\0"
+      VALUE "ProductName", "The Black Chicken\0"
+      VALUE "ProductVersion", "0.8.1\0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 1200
+  END
+END
+"#;
+
+/// Finds `rc.exe` on PATH or in the newest installed Windows SDK.
+fn rc_compiler() -> Option<PathBuf> {
+    if let Ok(path) = std::env::var("RC_EXE") {
+        let path = PathBuf::from(path);
+        if path.is_file() {
+            return Some(path);
+        }
+    }
+    #[cfg(windows)]
+    {
+        let kits = Path::new(r"C:\Program Files (x86)\Windows Kits\10\bin");
+        let mut found: Vec<PathBuf> = std::fs::read_dir(kits)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|version| version.path().join("x64").join("rc.exe"))
+            .filter(|exe| exe.is_file())
+            .collect();
+        found.sort();
+        if let Some(newest) = found.pop() {
+            return Some(newest);
+        }
+    }
+    None
+}
+
+/// Compiles the icon + version resource and links it into the program.
+fn icon_resource() {
+    println!("cargo:rerun-if-changed=app-icon.ico");
+    if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() != Ok("msvc") {
+        return;
+    }
+    let Ok(out_dir) = std::env::var("OUT_DIR").map(PathBuf::from) else {
+        return;
+    };
+    let ico_path = out_dir.join("app-icon.ico");
+    let rc_path = out_dir.join("app-icon.rc");
+    let res_path = out_dir.join("app-icon.res");
+    let _ = std::fs::write(&ico_path, include_bytes!("app-icon.ico"));
+    let _ = std::fs::write(&rc_path, ICON_RC);
+    let Some(rc) = rc_compiler() else {
+        println!("cargo:warning=rc.exe not found; larp.exe has no embedded icon");
+        return;
+    };
+    let ok = Command::new(&rc)
+        .current_dir(&out_dir)
+        .args(["/nologo", "/fo"])
+        .arg(&res_path)
+        .arg(&rc_path)
+        .status()
+        .is_ok_and(|s| s.success());
+    if ok && res_path.is_file() {
+        println!("cargo:rustc-link-arg-bins={}", res_path.display());
+    } else {
+        println!("cargo:warning=rc.exe failed; larp.exe has no embedded icon");
+    }
+}
+
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=src/replace_build_flags.rs");
+    icon_resource();
     if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
         println!("cargo:rustc-link-arg-bins=/EXPORT:D3D12SDKVersion,DATA");
         println!("cargo:rustc-link-arg-bins=/EXPORT:D3D12SDKPath,DATA");

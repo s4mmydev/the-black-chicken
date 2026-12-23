@@ -30,6 +30,27 @@ Carried over from Vodka 0.8.1 (GPL-3.0-or-later), one piece at a time:
   (`crates/larp-ingame-ui/src/settings.rs`, `canon.rs`) and `lmb.toml`
   `[graphics]` (`crates/larp-hle/src/settings/lmb_config.rs`).
 
+Carried over from Vodka 0.9.1 (GPL-3.0-or-later), re-implemented on
+LarpMoreBetter's dstorage scheduler (`crates/larp-hle/src/modules/dstorage.rs`):
+
+- **Realtime FIFO ring drain** (`LARP_DSTORAGE_BARRIER_PRIO`, default on) and
+  **polled-realtime sync override**: an older realtime request already being
+  waited on wins the lane over newer realtime slots, with a fair-turn cap
+  (`MAX_BARRIER_OVERRIDES`) so arrivals at the winner's clock are not starved.
+  Status entries record their first pending poll once per generation so a
+  synchronous read that is polled at all is recognised as realtime.
+- **Waiting-read shield** (`LARP_DSTORAGE_SHIELD`, default on unless
+  `LARP_DSTORAGE_PRIORITY` is set): workers run at below-normal priority and
+  only lift to above-normal (or normal) for urgent jobs (realtime class or
+  `Destination::Buffer`) while a shield is active.
+
+Still not ported from Vodka 0.9.1: Radeon-only fixes, the bundled shader
+replacement (road headlight rings, local-shadow 8x8), the PS5 Pro preset,
+Raw reflections (needs shader packs), ultrawide/map/first-person options,
+mission script guards, and DLSS-G command-list release (no FG command-list hook
+in this tree). HDR10 -> SDR fallback already exists in
+`crates/larp-gpu/src/hdr.rs`.
+
 Deliberately **not** carried over:
 
 - Vodka's DLSS INT8 runtime (`LARP_DLSS_INT8`, `dlssg_sm86.dll` package).
@@ -47,6 +68,15 @@ The Black Chicken changes on top:
 - **Upstream updates disabled** (`updater::UPSTREAM_UPDATES = false` in
   `launcher/apps/larp-launcher/src/updater.rs`, checked in
   `gui.rs::start_update_check`): nothing may overwrite the merged engine.
+- **FPS card and loading screen look** (`crates/larp-ingame-ui/src/paint.rs`,
+  `prewarm.rs`): Modern HUD style is a glass card with a sunset stripe, a big
+  health-coloured FPS number, FPS unit/FG tag, the `THE BLACK CHICKEN` brand
+  column over frame time, and a specs/details block. The boot/loading screen
+  paints the brand above the heading with a sunset rule, a sunset gradient
+  progress bar with a bright tip, and a matching pill bar.
+- **Rooster icon**: `app-icon.ico` (derived from the Black Chicken artwork) is
+  embedded in `larp.exe` and `larp-launcher.exe` as resource id 1 and set as
+  the game window's class icon (`crates/larp-gpu/src/host.rs`).
 - **Window caption / fps readout**: the game window's title bar reads
   `Americas | The Black Chicken - <fps> FPS (<ms> ms/frame, <draws> draws/frame)`
   (`crates/larp-gpu/src/host.rs`).

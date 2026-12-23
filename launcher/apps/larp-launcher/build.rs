@@ -56,99 +56,43 @@ BEGIN
 END
 "#;
 
-/// Generate a valid 32x32 32-bit BGRA Windows `.ico` with The Black Chicken warm roast gradient branding.
-fn generate_ico() -> Vec<u8> {
-    const W: u32 = 32;
-    const H: u32 = 32;
-    let mut dib = Vec::with_capacity(40 + (W * H * 4) as usize + (H * 4) as usize);
-    // BITMAPINFOHEADER (40 bytes)
-    dib.extend_from_slice(&40u32.to_le_bytes()); // biSize
-    dib.extend_from_slice(&(W as i32).to_le_bytes()); // biWidth
-    dib.extend_from_slice(&((H * 2) as i32).to_le_bytes()); // biHeight (XOR + AND)
-    dib.extend_from_slice(&1u16.to_le_bytes()); // biPlanes
-    dib.extend_from_slice(&32u16.to_le_bytes()); // biBitCount
-    dib.extend_from_slice(&0u32.to_le_bytes()); // biCompression (BI_RGB)
-    dib.extend_from_slice(&(W * H * 4).to_le_bytes()); // biSizeImage
-    dib.extend_from_slice(&0i32.to_le_bytes());
-    dib.extend_from_slice(&0i32.to_le_bytes());
-    dib.extend_from_slice(&0u32.to_le_bytes());
-    dib.extend_from_slice(&0u32.to_le_bytes());
-
-    // Bottom-up 32x32 BGRA pixels with rounded corners and cyan-to-magenta dusk gradient
-    for row in (0..H).rev() {
-        let ny = row as f32 / (H - 1) as f32;
-        for col in 0..W {
-            let nx = col as f32 / (W - 1) as f32;
-            let dx = (nx - 0.5).abs();
-            let dy = (ny - 0.5).abs();
-            let rx = (dx - 0.34).max(0.0);
-            let ry = (dy - 0.34).max(0.0);
-            let dist = (rx * rx + ry * ry).sqrt();
-            let alpha = if dist <= 0.14 {
-                255u8
-            } else if dist < 0.17 {
-                ((0.17 - dist) / 0.03 * 255.0) as u8
-            } else {
-                0u8
-            };
-            let t = (nx * 0.65 + ny * 0.35).clamp(0.0, 1.0);
-            let mut r = (214.0 * (1.0 - t) + 255.0 * t) as u8;
-            let mut g = (92.0 * (1.0 - t) + 196.0 * t) as u8;
-            let mut b = (28.0 * (1.0 - t) + 60.0 * t) as u8;
-            // Subtle dark inner badge border & play chevron
-            let in_play = nx >= 0.36 && nx <= 0.72 && (ny - 0.5).abs() <= (0.72 - nx) * 0.62;
-            if in_play && alpha == 255 {
-                r = 34;
-                g = 16;
-                b = 6;
-            }
-            dib.extend_from_slice(&[b, g, r, alpha]);
+fn compile_rc(out_dir: &Path, rc_path: &Path, res_path: &Path) -> Option<PathBuf> {
+    // Try the newest Windows SDK rc.exe, llvm-rc (Linux cross-compile via xwin) or rc.exe on PATH.
+    let mut tools: Vec<(std::ffi::OsString, bool)> = vec![
+        ("llvm-rc".into(), true),
+        ("rc.exe".into(), false),
+    ];
+    #[cfg(windows)]
+    {
+        let kits = Path::new(r"C:\Program Files (x86)\Windows Kits\10\bin");
+        let mut found: Vec<PathBuf> = fs::read_dir(kits)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|version| version.path().join("x64").join("rc.exe"))
+            .filter(|exe| exe.is_file())
+            .collect();
+        found.sort();
+        if let Some(newest) = found.pop() {
+            tools.insert(0, (newest.into_os_string(), false));
         }
     }
-    // 1-bpp AND mask (32 bits = 4 bytes per row, 0 = use alpha channel)
-    dib.extend(std::iter::repeat_n(0u8, (H * 4) as usize));
-
-    let image_size = dib.len() as u32;
-    let mut ico = Vec::with_capacity(6 + 16 + dib.len());
-    // ICONDIR
-    ico.extend_from_slice(&0u16.to_le_bytes()); // reserved
-    ico.extend_from_slice(&1u16.to_le_bytes()); // type = 1 (icon)
-    ico.extend_from_slice(&1u16.to_le_bytes()); // count = 1
-    // ICONDIRENTRY
-    ico.push(W as u8);
-    ico.push(H as u8);
-    ico.push(0); // colors
-    ico.push(0); // reserved
-    ico.extend_from_slice(&1u16.to_le_bytes()); // planes
-    ico.extend_from_slice(&32u16.to_le_bytes()); // bpp
-    ico.extend_from_slice(&image_size.to_le_bytes());
-    ico.extend_from_slice(&(6u32 + 16u32).to_le_bytes()); // offset
-    ico.extend_from_slice(&dib);
-    ico
-}
-
-fn compile_rc(out_dir: &Path, rc_path: &Path, res_path: &Path) -> Option<PathBuf> {
-    // Try llvm-rc (Linux cross-compile via xwin) or rc.exe (native Windows MSVC)
-    for (tool, args) in [
-        (
-            "llvm-rc",
+    for (tool, llvm) in tools {
+        let args = if llvm {
             vec![
                 "/FO".to_string(),
                 res_path.to_string_lossy().into_owned(),
                 rc_path.to_string_lossy().into_owned(),
-            ],
-        ),
-        (
-            "rc.exe",
+            ]
+        } else {
             vec![
                 "/nologo".to_string(),
                 "/fo".to_string(),
                 res_path.to_string_lossy().into_owned(),
                 rc_path.to_string_lossy().into_owned(),
-            ],
-        ),
-    ] {
-        let ok = Command::new(tool)
+            ]
+        };
+        let ok = Command::new(&tool)
             .current_dir(out_dir)
             .args(&args)
             .status()
@@ -162,6 +106,7 @@ fn compile_rc(out_dir: &Path, rc_path: &Path, res_path: &Path) -> Option<PathBuf
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-changed=app-icon.ico");
     // Nothing in the parked supervisor may eagerly import the GUI graphics stack.
     if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
         println!("cargo:rustc-link-arg=delayimp.lib");
@@ -174,7 +119,7 @@ fn main() {
             let rc_path = out_dir.join("lmb-launcher.rc");
             let res_path = out_dir.join("lmb-launcher.res");
             let _ = fs::write(&manifest_path, MANIFEST_XML);
-            let _ = fs::write(&ico_path, generate_ico());
+            let _ = fs::write(&ico_path, include_bytes!("app-icon.ico"));
             let _ = fs::write(&rc_path, RC_SOURCE);
             if let Some(res) = compile_rc(&out_dir, &rc_path, &res_path) {
                 println!("cargo:rustc-link-arg={}", res.display());
