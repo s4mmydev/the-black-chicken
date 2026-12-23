@@ -10,8 +10,9 @@ one launcher, one `lmb.toml` - a small personal build, not a rewrite.
 
 The Black Chicken ships a single engine (`bin\larp.exe`) and launcher
 (`larp-launcher.exe`) with live population, draw-distance and crowd controls,
-a cull-area fix, its own branding and its own fps readout in the game window
-caption. It is built on GPL-3.0-or-later community work; the full lineage and
+a cull-area fix, its own FPS card, loading screen, rooster icon and branding,
+its own fps readout in the game window caption, and the Vodka 0.9.1 streaming
+improvements ported on top. It is built on GPL-3.0-or-later community work; the full lineage and
 every author's notice are in `CREDITS.md`, `THE_BLACK_CHICKEN.md`,
 `LICENSE` and `bin/legal/`.
 
@@ -25,6 +26,19 @@ every author's notice are in `CREDITS.md`, `THE_BLACK_CHICKEN.md`,
   nearby objects at the detail-area edge (flowers beside the player) no longer
   drop out for single frames while the camera is still. `LARP_CULL_AREA_FIX=0`
   turns it off.
+- **Faster streaming, carried over from Vodka 0.9.1** (re-implemented on
+  LarpMoreBetter's dstorage scheduler): the realtime FIFO ring drains the
+  oldest waiting request first, a synchronous read that is actually polled
+  overrides the FIFO winner (with a fair-turn cap), and storage workers run at
+  below-normal priority and only lift for urgent reads. On by default;
+  `LARP_DSTORAGE_BARRIER_PRIO=0` and `LARP_DSTORAGE_SHIELD=0` turn each off.
+- **Own FPS card and loading screen** in game: the default "Modern" HUD style
+  is a dark glass card with a sunset stripe, a big health-coloured FPS number
+  and a `THE BLACK CHICKEN` / frame-time column; the loading screen shows the
+  brand over a sunset rule with a gradient progress bar.
+- **Rooster icon** (`app-icon.ico`, made from the Black Chicken artwork)
+  embedded in `larp.exe` and `larp-launcher.exe`, and used as the game window's
+  taskbar / Alt-Tab icon.
 - **The Black Chicken branding** in the launcher (window title, header, setup
   banner, shortcuts, icon, version info) and in the F10 header. File names,
   `lmb.toml`, saves and cache keep their original layout so existing installs
