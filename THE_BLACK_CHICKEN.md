@@ -118,6 +118,30 @@ Tests: `cargo test -p larp-ingame-ui`, `cargo test -p larp-game -p larp-settings
 `cargo test -p larp-hle --lib settings:: -- --test-threads=1`, and
 `cargo test -p larp-launcher` from `launcher/`.
 
+## DLSS 5 Neural Rendering (experimental, RTX 20/30/40)
+
+The engine carries the present-stage DLSS 5 Neural Rendering path with the
+opt-in openNR direct loader (from LooNiEOG/LMB-LooN `opennr-ada`, Vodka and the
+openNR community work; see CREDITS.md). It is off by default. Enable it with
+`LARP_DLSS_NR=1 LARP_DLSS_NR_BUILD=fp16 LARP_NR_OPENNR_DIRECT=1` (the TBC
+launcher's "DLSS 5 Neural Rendering (experimental, RTX 20/30/40)" checkbox
+sets these). Requirements:
+
+- NVIDIA RTX 20/30/40 on native Windows and driver **610.88 or newer**
+  (older drivers refuse the direct route; forcing it is not supported).
+- `bin\dlssnr\fp16\nvngx_dlssnr.dll`: the NVIDIA-signed 310.9.16 model
+  (SHA-256 `2bc19bc0...`, from the GraphicsMods `nvngx_dlssnr_2026_10_16.7z`).
+- `bin\dlss-nr-compat\nvngx_dlssnr.dll`: the openNR 310.9.16 FP16 compat image
+  (SHA-256 `cdfa6c1e...`, from the GraphicsMods
+  `nvngx_dlssnr_compat-fp16-310_9_16-cuda13_4_3.7z`). Both files are hashed
+  and checked before loading; nothing is downloaded or bundled.
+- DLSS upscaling on (depth/motion guides come from the DLSS dispatch) and
+  Frame Generation off or 2x (direct NR pauses on 3x and above).
+
+No matching GPU/driver/model, or a missing hash match, simply turns NR off
+for the run with a warning in `play.log`. On 8 GB and smaller cards expect a
+large VRAM cost and a significant fps drop; treat it as experimental.
+
 ## Practical tips
 
 - Ghost trails behind fast cars come from frame generation when the real

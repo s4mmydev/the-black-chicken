@@ -1,4 +1,5 @@
-//! Experimental Ada-only direct Feature 18 route.
+//! Experimental direct Feature 18 route for RTX 20/30 (Ampere/Turing) and
+//! RTX 40 (Ada), matching Vodka's openNR compatibility routing.
 //! Local model ownership and D3D12 ABI adapted from larpcity/larp#3157
 //! (31cad6e), by @Git-Uzair and @morphberry, for @clshortfuse's openNR.
 //! The signed NGX route is not replaced; only an exact compatibility image
@@ -38,8 +39,15 @@ pub(super) fn probe_only() -> bool {
     std::env::var("LARP_NR_OPENNR_DIRECT").as_deref() == Ok("probe")
 }
 
+// NGX reports 0xBAD0_0001 (feature not supported) on Ada with the signed model
+// present. Ampere/Turing can report 0xBAD0_0004 (feature not found) instead.
+// Both still have to pass the pinned model, driver and card checks in `Session::open`.
+const FEATURE_NOT_FOUND: u32 = 0xBAD0_0004;
+
 fn eligible_capabilities(c: Capabilities) -> bool {
-    c.available == Some(0) && c.needs_driver == Some(0) && c.init_result == Some(0xBAD0_0001)
+    c.available == Some(0)
+        && c.needs_driver == Some(0)
+        && matches!(c.init_result, Some(0xBAD0_0001 | FEATURE_NOT_FOUND))
 }
 
 pub(super) fn eligible(s: &Settings, caps: CoreCapabilities) -> bool {
@@ -64,8 +72,10 @@ fn fg_guard(external: bool, requested_generated: u32, shown: u32) -> Result<(), 
 }
 
 pub(super) fn guard(host: &crate::host::Host) -> Result<(), &'static str> {
-    if crate::host::on_wine() || crate::mfg::arch() != crate::mfg::Arch::Ada {
-        return Err("direct NR is only for Ada on native Windows");
+    if crate::host::on_wine()
+        || !matches!(crate::mfg::arch(), crate::mfg::Arch::Ada | crate::mfg::Arch::AmpereTuring)
+    {
+        return Err("direct NR is only for RTX 20/30/40 (Ampere/Turing/Ada) on native Windows");
     }
     if !host.nvidia_driver_version().is_some_and(|v| v >= 61088) {
         return Err(UPDATE);
@@ -435,7 +445,7 @@ mod tests {
         assert!(!eligible_capabilities(Capabilities { available: Some(1), ..unsupported }));
         assert!(!eligible_capabilities(Capabilities { needs_driver: Some(1), ..unsupported }));
         assert!(!eligible_capabilities(Capabilities { init_result: Some(OUT_OF_DATE), ..unsupported }));
-        assert!(!eligible_capabilities(Capabilities { init_result: Some(0xBAD0_0004), ..unsupported }));
+        assert!(eligible_capabilities(Capabilities { init_result: Some(FEATURE_NOT_FOUND), ..unsupported }));
         assert!(!eligible_capabilities(Capabilities::default()));
     }
 }
